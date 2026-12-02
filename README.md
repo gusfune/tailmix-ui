@@ -27,7 +27,26 @@ scripts/bundle.sh
 open TailmixUI.app
 ```
 
-`scripts/bundle.sh` builds a release binary and puts it in `TailmixUI.app`, with the bundle identifier `com.duckrubberduck.tailmix`. It signs the bundle ad hoc.
+`scripts/bundle.sh` builds a release binary and puts it in `TailmixUI.app`, with the bundle identifier `com.duckrubberduck.tailmix`. It renders the app icon from `icon.svg` with `scripts/make-icon.swift`. Without `SIGN_IDENTITY`, it signs the bundle ad hoc.
+
+## Release a DMG
+
+`scripts/dmg.sh` builds `dist/Tailmix-<version>.dmg`, which holds the app and a link to `/Applications`. Without credentials, the DMG holds an ad hoc build, and Gatekeeper blocks it on other Macs.
+
+To publish a signed and notarized DMG:
+
+1. In the Apple Developer account, create a "Developer ID Application" certificate and install it in your keychain.
+2. Store notary credentials once: `xcrun notarytool store-credentials tailmix-notary --apple-id <apple-id> --team-id <team-id>`.
+3. Run the script:
+
+```
+VERSION=0.1.0 \
+SIGN_IDENTITY="Developer ID Application: Duck & Rubber Duck Ltd (<team-id>)" \
+NOTARY_PROFILE=tailmix-notary \
+scripts/dmg.sh
+```
+
+The script signs the app with the hardened runtime, signs the DMG, sends it to the Apple notary service, and staples the ticket.
 
 Start the app with `open` or from Finder. A process started from a background session, such as an agent shell, cannot show the password dialog, and every change fails with error `-60007`.
 
@@ -47,4 +66,4 @@ While the app is unlocked, any process that runs as your user can run the comman
 
 ## License
 
-Copyright © 2026 Gus Fune. Tailmix UI is free software under the GNU Affero General Public License v3.0. See `LICENSE`.
+Copyright © 2026 Duck & Rubber Duck Ltd. Tailmix UI is free software under the GNU Affero General Public License v3.0. See `LICENSE`.
