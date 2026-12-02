@@ -209,8 +209,8 @@ private struct AboutPane: View {
         LabeledContent("tailmix", value: tailmixVersion ?? "-")
       }
       Section {
-        LabeledContent("Publisher", value: "Gus Fune")
-        LabeledContent("Copyright", value: "© 2026 Gus Fune")
+        LabeledContent("Publisher", value: "Duck & Rubber Duck Ltd")
+        LabeledContent("Copyright", value: "© 2026 Duck & Rubber Duck Ltd")
         LabeledContent("License") {
           Link("GNU AGPL v3.0", destination: URL(string: "https://www.gnu.org/licenses/agpl-3.0.html")!)
         }
