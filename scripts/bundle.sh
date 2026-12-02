@@ -14,7 +14,7 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <plist version="1.0">
 <dict>
   <key>CFBundleExecutable</key><string>TailmixUI</string>
-  <key>CFBundleIdentifier</key><string>local.tailmix-ui</string>
+  <key>CFBundleIdentifier</key><string>com.duckrubberduck.tailmix</string>
   <key>CFBundleName</key><string>Tailmix</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>0.1.0</string>
