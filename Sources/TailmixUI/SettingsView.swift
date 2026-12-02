@@ -1,10 +1,11 @@
 import SwiftUI
 
-private enum Section: String, CaseIterable, Identifiable {
+private enum Pane: String, CaseIterable, Identifiable {
   case profiles = "Profiles"
   case routes = "IP routes"
   case dns = "DNS routes"
   case updates = "Updates"
+  case about = "About"
 
   var id: Self { self }
 
@@ -14,17 +15,18 @@ private enum Section: String, CaseIterable, Identifiable {
     case .routes: "point.3.connected.trianglepath.dotted"
     case .dns: "globe"
     case .updates: "arrow.down.circle"
+    case .about: "info.circle"
     }
   }
 }
 
 struct SettingsView: View {
   let store: TailmixStore
-  @State private var section: Section = .profiles
+  @State private var section: Pane = .profiles
 
   var body: some View {
     NavigationSplitView {
-      List(Section.allCases, selection: $section) { item in
+      List(Pane.allCases, selection: $section) { item in
         Label(item.rawValue, systemImage: item.icon)
       }
       .navigationSplitViewColumnWidth(170)
@@ -35,6 +37,7 @@ struct SettingsView: View {
         case .routes: RoutesPane(store: store)
         case .dns: DNSPane(store: store)
         case .updates: UpdatesPane(store: store)
+        case .about: AboutPane(tailmixVersion: store.update?.currentVersion)
         }
         if let error = store.lastError {
           Text(error)
@@ -191,5 +194,32 @@ private struct UpdatesPane: View {
     }
     .formStyle(.grouped)
     .disabled(store.isBusy)
+  }
+}
+
+private struct AboutPane: View {
+  let tailmixVersion: String?
+
+  private let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
+
+  var body: some View {
+    Form {
+      Section {
+        LabeledContent("App", value: "Tailmix UI \(appVersion)")
+        LabeledContent("tailmix", value: tailmixVersion ?? "-")
+      }
+      Section {
+        LabeledContent("Publisher", value: "Gus Fune")
+        LabeledContent("Copyright", value: "© 2026 Gus Fune")
+        LabeledContent("License") {
+          Link("GNU AGPL v3.0", destination: URL(string: "https://www.gnu.org/licenses/agpl-3.0.html")!)
+        }
+      }
+      Section {
+        Text("Tailmix UI is not affiliated with tailmix or Tailscale.")
+          .foregroundStyle(.secondary)
+      }
+    }
+    .formStyle(.grouped)
   }
 }
