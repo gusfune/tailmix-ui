@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+  <title id="title">Braided Paths app icon</title>
+  <desc id="desc">Three bold colored paths weave past one another across a midnight blue field while remaining distinct.</desc>
+  <rect width="1024" height="1024" fill="#101936"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M -96 512 C 260 512 764 288 1120 288" stroke="#101936" stroke-width="176"/>
+    <path d="M -96 512 C 260 512 764 288 1120 288" stroke="#FF6B61" stroke-width="120"/>
+
+    <!-- Drawn between the other strands so seafoam passes over coral, then under gold. -->
+    <path d="M -96 288 C 280 288 744 736 1120 736" stroke="#101936" stroke-width="176"/>
+    <path d="M -96 288 C 280 288 744 736 1120 736" stroke="#32D6BA" stroke-width="120"/>
+
+    <path d="M -96 736 C 260 736 764 512 1120 512" stroke="#101936" stroke-width="176"/>
+    <path d="M -96 736 C 260 736 764 512 1120 512" stroke="#FFC857" stroke-width="120"/>
+  </g>
+</svg>
