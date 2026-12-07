@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 struct TailmixError: LocalizedError {
   let message: String
@@ -57,6 +57,8 @@ enum TailmixCLI {
     let escaped = command.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
     var errorInfo: NSDictionary?
     NSAppleScript(source: "do shell script \"\(escaped)\" with administrator privileges")?.executeAndReturnError(&errorInfo)
+    // The password dialog hands focus to the previous app, which hides the settings window behind it.
+    NSApp.activate()
     if let errorInfo {
       throw TailmixError(message: errorInfo[NSAppleScript.errorMessage] as? String ?? "\(errorInfo)")
     }
