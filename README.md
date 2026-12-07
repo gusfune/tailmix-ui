@@ -52,7 +52,7 @@ Start the app with `open` or from Finder. A process started from a background se
 
 ## Make changes
 
-Changes stay locked when the app starts. To unlock, click the padlock at the bottom of the menu or the window, then enter your password. Changes stay unlocked for 5 minutes. To lock before that, click the padlock again. A change made while the app is locked opens the password prompt and is not applied.
+Changes stay locked when the app starts. While locked, the switches in the menu are disabled. To unlock, click the padlock at the bottom of the menu or the window, then enter your password. Changes stay unlocked for 5 minutes. To lock before that, click the padlock again. In the settings window, a change made while the app is locked opens the password prompt and is not applied.
 
 ## How it works
 
