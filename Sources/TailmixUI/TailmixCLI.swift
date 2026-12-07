@@ -5,6 +5,38 @@ struct TailmixError: LocalizedError {
   var errorDescription: String? { message }
 }
 
+/// Argument arrays for tailmix changes, shared by the store and the rules import.
+enum TailmixCommand {
+  static func setAcceptAllRoutes(profile: String, isOn: Bool) -> [String] {
+    ["routes", "set", "--profile", profile, "--accept-all=\(isOn)"]
+  }
+
+  static func setAcceptAllDNS(profile: String, isOn: Bool) -> [String] {
+    ["dns", "routes", "set", "--profile", profile, "--accept-all=\(isOn)"]
+  }
+
+  static func bindRoute(profile: String, prefix: String) -> [String] {
+    ["routes", "bind", "--profile", profile, prefix]
+  }
+
+  /// With `profile`, tailmix refuses the unbind when another profile holds the prefix.
+  static func unbindRoute(_ prefix: String, profile: String? = nil) -> [String] {
+    ["routes", "unbind", prefix] + (profile.map { ["--profile", $0] } ?? [])
+  }
+
+  static func bindDNS(profile: String, domain: String) -> [String] {
+    ["dns", "routes", "bind", "--profile", profile, domain]
+  }
+
+  static func unbindDNS(_ domain: String, profile: String? = nil) -> [String] {
+    ["dns", "routes", "unbind", domain] + (profile.map { ["--profile", $0] } ?? [])
+  }
+
+  static func addSearchDomain(_ domain: String) -> [String] {
+    ["dns", "search", "add", domain]
+  }
+}
+
 /// Runs the `tailmix` CLI. Reads run as the user; writes need root (the daemon rejects them otherwise).
 enum TailmixCLI {
   static let binary = "/usr/local/bin/tailmix"

@@ -8,10 +8,11 @@ Tailmix UI is not affiliated with tailmix or Tailscale.
 
 - Menu bar switch to run `tailmix up` and `tailmix down`.
 - One switch per profile to enable or disable it.
-- A settings window with pages for profiles, IP routes, DNS routes, updates, and an About page.
+- A settings window with pages for profiles, IP routes, DNS routes, updates, backup, and an About page.
 - Per profile: accept all routes, accept all DNS routes, and restart.
 - Bind and unbind IP prefixes and DNS domains to a profile.
 - Automatic update settings, update check, and update install.
+- Export and import of the rules to a JSON file, for backup.
 
 ## Requirements
 
@@ -53,6 +54,12 @@ Start the app with `open` or from Finder. A process started from a background se
 ## Make changes
 
 Changes stay locked when the app starts. While locked, the switches in the menu are disabled. To unlock, click the padlock at the bottom of the menu or the window, then enter your password. Changes stay unlocked for 5 minutes. To lock before that, click the padlock again. In the settings window, a change made while the app is locked opens the password prompt and is not applied.
+
+## Back up rules
+
+On the Backup page, Export writes the rules to a JSON file. The file holds the accept-all settings of each profile, the IP and DNS bindings, and the configured search domains. It does not hold profiles, auth state, the exit node, or update settings. Rules are keyed by profile name, so the file imports on a different Mac with the same profile names.
+
+Import shows the changes before it applies them, and needs the unlocked state. Import adds and changes rules. It does not remove a rule that is not in the file. A rule for a profile that does not exist on this Mac is skipped. When a change fails, the changes before it stay applied, and a second import applies the rest.
 
 ## How it works
 

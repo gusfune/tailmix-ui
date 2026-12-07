@@ -1,10 +1,12 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 private enum Pane: String, CaseIterable, Identifiable {
   case profiles = "Profiles"
   case routes = "IP routes"
   case dns = "DNS routes"
   case updates = "Updates"
+  case backup = "Backup"
   case about = "About"
 
   var id: Self { self }
@@ -15,6 +17,7 @@ private enum Pane: String, CaseIterable, Identifiable {
     case .routes: "point.3.connected.trianglepath.dotted"
     case .dns: "globe"
     case .updates: "arrow.down.circle"
+    case .backup: "externaldrive"
     case .about: "info.circle"
     }
   }
@@ -37,6 +40,7 @@ struct SettingsView: View {
         case .routes: RoutesPane(store: store)
         case .dns: DNSPane(store: store)
         case .updates: UpdatesPane(store: store)
+        case .backup: BackupPane(store: store)
         case .about: AboutPane(tailmixVersion: store.update?.currentVersion)
         }
         if let error = store.lastError {
@@ -194,6 +198,144 @@ private struct UpdatesPane: View {
     }
     .formStyle(.grouped)
     .disabled(store.isBusy)
+  }
+}
+
+private struct ImportSession: Identifiable {
+  let id = UUID()
+  let backup: RulesBackup
+  let plan: ImportPlan
+}
+
+private struct BackupPane: View {
+  let store: TailmixStore
+
+  @State private var errorMessage: String?
+  @State private var session: ImportSession?
+
+  var body: some View {
+    Form {
+      Section {
+        Text("The rules file holds the accept-all settings of each profile, the IP and DNS bindings, and the search domains. Import adds and changes rules. It does not remove rules that are not in the file.")
+          .foregroundStyle(.secondary)
+        HStack {
+          Button("Export…", action: exportRules)
+          Button("Import…", action: importRules)
+        }
+        .disabled(store.status == nil)
+      }
+    }
+    .formStyle(.grouped)
+    .alert(
+      "Backup",
+      isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }),
+      actions: { Button("OK") {} },
+      message: { Text(errorMessage ?? "") }
+    )
+    .sheet(item: $session) { ImportSheet(store: store, session: $0) }
+  }
+
+  private func exportRules() {
+    guard let status = store.status else {
+      return
+    }
+    let panel = NSSavePanel()
+    panel.allowedContentTypes = [.json]
+    panel.nameFieldStringValue = "tailmix-rules-\(Date.now.formatted(.iso8601.year().month().day())).json"
+    guard panel.runModal() == .OK, let url = panel.url else {
+      return
+    }
+    do {
+      let backup = RulesBackup(status: status, tailmixVersion: store.update?.currentVersion, now: .now)
+      try backup.encoded().write(to: url, options: .atomic)
+    } catch {
+      errorMessage = error.localizedDescription
+    }
+  }
+
+  private func importRules() {
+    let panel = NSOpenPanel()
+    panel.allowedContentTypes = [.json]
+    panel.allowsMultipleSelection = false
+    guard panel.runModal() == .OK, let url = panel.url, let status = store.status else {
+      return
+    }
+    do {
+      let backup = try RulesBackup.decode(Data(contentsOf: url))
+      session = ImportSession(backup: backup, plan: ImportPlan(backup: backup, status: status))
+    } catch {
+      errorMessage = error.localizedDescription
+    }
+  }
+}
+
+private struct ImportSheet: View {
+  let store: TailmixStore
+  let session: ImportSession
+
+  @Environment(\.dismiss) private var dismiss
+  @State private var plan: ImportPlan?
+  @State private var message: String?
+  @State private var isDone = false
+
+  var body: some View {
+    let plan = plan ?? session.plan
+    VStack(alignment: .leading, spacing: 12) {
+      Text("Import rules").font(.headline)
+      List {
+        if plan.changes.isEmpty {
+          Text("All rules in the file are already set.")
+        } else {
+          Section("Changes") {
+            ForEach(plan.changes, id: \.self) { Text($0.label) }
+          }
+        }
+        if !plan.skipped.isEmpty {
+          Section("Skipped") {
+            ForEach(plan.skipped, id: \.self) { Text("\($0.rule): \($0.reason)").foregroundStyle(.secondary) }
+          }
+        }
+      }
+      if let message {
+        Text(message).font(.callout)
+      }
+      if plan.changes.isEmpty || isDone {
+        HStack {
+          Spacer()
+          Button("Close") { dismiss() }.keyboardShortcut(.defaultAction)
+        }
+      } else {
+        HStack {
+          LockBar(store: store)
+          Spacer()
+          Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
+          Button("Apply") { Task { await apply(plan) } }
+            .keyboardShortcut(.defaultAction)
+            .disabled(store.unlockedUntil == nil || store.isBusy)
+        }
+      }
+    }
+    .padding()
+    .frame(width: 520, height: 420)
+  }
+
+  private func apply(_ preview: ImportPlan) async {
+    switch await store.apply(preview: preview, backup: session.backup) {
+    case .busy:
+      break
+    case let .statusFailed(error):
+      message = "Cannot read the tailmix status: \(error). Nothing was changed."
+    case let .changed(next):
+      plan = next
+      message = "The rules changed. Check the list and click Apply again."
+    case let .done(result):
+      isDone = true
+      if let error = result.error {
+        message = "\(error) (\(result.applied) of \(result.total) changes applied). Import again to apply the rest."
+      } else {
+        message = "Applied \(result.applied) changes."
+      }
+    }
   }
 }
 

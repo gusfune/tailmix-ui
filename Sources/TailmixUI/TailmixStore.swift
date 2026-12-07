@@ -13,6 +13,17 @@ final class TailmixStore {
   static let unlockMinutes = 5
 
   private var pollTask: Task<Void, Never>?
+  private let readStatus: @Sendable () async throws -> TailmixStatus
+  private let write: @Sendable ([String]) async throws -> Void
+
+  /// Only `apply` uses the closures, so tests can fake the CLI.
+  init(
+    readStatus: @escaping @Sendable () async throws -> TailmixStatus = { try await TailmixCLI.read(TailmixStatus.self, "status") },
+    write: @escaping @Sendable ([String]) async throws -> Void = TailmixCLI.write
+  ) {
+    self.readStatus = readStatus
+    self.write = write
+  }
 
   func startPolling(every seconds: Double = 5) {
     guard pollTask == nil else {
@@ -50,30 +61,70 @@ final class TailmixStore {
   func restart(_ profile: Profile) { perform(["profiles", "restart", profile.name]) }
 
   func setAcceptAllRoutes(_ profile: Profile, _ isOn: Bool) {
-    perform(["routes", "set", "--profile", profile.name, "--accept-all=\(isOn)"])
+    perform(TailmixCommand.setAcceptAllRoutes(profile: profile.name, isOn: isOn))
   }
 
   func setAcceptAllDNS(_ profile: Profile, _ isOn: Bool) {
-    perform(["dns", "routes", "set", "--profile", profile.name, "--accept-all=\(isOn)"])
+    perform(TailmixCommand.setAcceptAllDNS(profile: profile.name, isOn: isOn))
   }
 
   func bindRoute(profile: String, prefix: String) {
-    perform(["routes", "bind", "--profile", profile, prefix])
+    perform(TailmixCommand.bindRoute(profile: profile, prefix: prefix))
   }
 
-  func unbindRoute(_ binding: RouteBinding) { perform(["routes", "unbind", binding.prefix]) }
+  func unbindRoute(_ binding: RouteBinding) { perform(TailmixCommand.unbindRoute(binding.prefix)) }
 
   func bindDNS(profile: String, domain: String) {
-    perform(["dns", "routes", "bind", "--profile", profile, domain])
+    perform(TailmixCommand.bindDNS(profile: profile, domain: domain))
   }
 
-  func unbindDNS(_ route: DNSRoute) { perform(["dns", "routes", "unbind", route.domain]) }
+  func unbindDNS(_ route: DNSRoute) { perform(TailmixCommand.unbindDNS(route.domain)) }
 
   func setAutoUpdate(_ isOn: Bool) { perform(["update", isOn ? "enable" : "disable"]) }
 
   func checkForUpdate() { perform(["update", "check"]) }
 
   func applyUpdate() { perform(["update", "apply"]) }
+
+  /// Checks the preview against a fresh status, then runs each change in order and stops at the first error.
+  func apply(preview: ImportPlan, backup: RulesBackup) async -> ImportOutcome {
+    // MainActor: the check and the set run before the first await, so a double click runs once.
+    guard !isBusy else {
+      return .busy
+    }
+    isBusy = true
+    defer { isBusy = false }
+
+    let fresh: TailmixStatus
+    do {
+      fresh = try await readStatus()
+    } catch {
+      return .statusFailed(error.localizedDescription)
+    }
+    status = fresh
+    let plan = ImportPlan(backup: backup, status: fresh)
+    guard plan == preview else {
+      return .changed(plan)
+    }
+
+    var applied = 0
+    var failure: String?
+    changes: for change in plan.changes {
+      for command in change.commands {
+        do {
+          try await write(command)
+        } catch {
+          failure = error.localizedDescription
+          break changes
+        }
+      }
+      applied += 1
+    }
+    if let next = try? await readStatus() {
+      status = next
+    }
+    return .done(ImportResult(applied: applied, total: plan.changes.count, error: failure))
+  }
 
   func unlock() {
     isBusy = true
