@@ -4,11 +4,11 @@
 #
 # SIGN_IDENTITY  codesign identity, for example "Developer ID Application: Duck & Rubber Duck Ltd (TEAMID)".
 #                Default "-" signs ad hoc.
-# VERSION        CFBundleShortVersionString. Default 0.1.0.
+# VERSION        CFBundleShortVersionString. Default 0.2.0.
 set -eu
 cd "$(dirname "$0")/.."
 identity="${SIGN_IDENTITY:--}"
-version="${VERSION:-0.1.0}"
+version="${VERSION:-0.2.0}"
 
 swift build -c release
 app=TailmixUI.app
@@ -27,7 +27,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <plist version="1.0">
 <dict>
   <key>CFBundleExecutable</key><string>TailmixUI</string>
-  <key>CFBundleIdentifier</key><string>com.duckrubberduck.tailmix</string>
+  <key>CFBundleIdentifier</key><string>com.duckrubberduck.tailmixui</string>
   <key>CFBundleName</key><string>Tailmix</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>

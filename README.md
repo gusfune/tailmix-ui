@@ -28,7 +28,7 @@ scripts/bundle.sh
 open TailmixUI.app
 ```
 
-`scripts/bundle.sh` builds a release binary and puts it in `TailmixUI.app`, with the bundle identifier `com.duckrubberduck.tailmix`. It renders the app icon from `icon.svg` with `scripts/make-icon.swift`. Without `SIGN_IDENTITY`, it signs the bundle ad hoc.
+`scripts/bundle.sh` builds a release binary and puts it in `TailmixUI.app`, with the bundle identifier `com.duckrubberduck.tailmixui`. It renders the app icon from `icon.svg` with `scripts/make-icon.swift`. Without `SIGN_IDENTITY`, it signs the bundle ad hoc.
 
 ## Release a DMG
 
@@ -41,7 +41,7 @@ To publish a signed and notarized DMG:
 3. Run the script:
 
 ```
-VERSION=0.1.0 \
+VERSION=0.2.0 \
 SIGN_IDENTITY="Developer ID Application: Duck & Rubber Duck Ltd (<team-id>)" \
 NOTARY_PROFILE=tailmix-notary \
 scripts/dmg.sh

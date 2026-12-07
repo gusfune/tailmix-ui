@@ -351,6 +351,7 @@ private struct AboutPane: View {
         LabeledContent("tailmix", value: tailmixVersion ?? "-")
       }
       Section {
+        LabeledContent("Created by", value: "Gus Fune")
         LabeledContent("Publisher", value: "Duck & Rubber Duck Ltd")
         LabeledContent("Copyright", value: "© 2026 Duck & Rubber Duck Ltd")
         LabeledContent("License") {
