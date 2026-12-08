@@ -20,7 +20,7 @@ Apple notarizes the app, so it opens without a Gatekeeper warning.
 
 ## First launch
 
-At the first launch, Tailmix UI asks if it can send anonymous crash reports. Click Share Reports to help find bugs, or Don't Share to keep telemetry off. Telemetry stays off until you agree.
+At the first launch, Tailmix UI asks if it can send crash reports. Click Share Reports to help find bugs, or Don't Share to keep telemetry off. Telemetry stays off until you agree.
 
 ## Menu bar
 
@@ -29,6 +29,7 @@ Click the network icon to open the menu. The icon shows a slash when tailmix is 
 - The top switch starts and stops tailmix.
 - Each profile has its own switch, with its tailnet and state below the name.
 - The padlock locks and unlocks changes.
+- Check for Updates… looks for a new version of the app. Privacy Policy opens `PRIVACY.md`.
 - Settings… opens the settings window. Quit locks changes and closes the app.
 
 ## Lock and unlock
@@ -46,10 +47,14 @@ The settings window has these pages:
 - **Profiles**: turn each profile on or off, accept all routes, accept all DNS routes, and restart a profile.
 - **IP routes**: bind an IP prefix, such as `10.0.0.0/8`, to a profile, and unbind it.
 - **DNS routes**: bind a domain, such as `corp.example.com`, to a profile, and unbind it.
-- **Updates**: see the installed and available tailmix versions, turn automatic updates on or off, check for an update, and install it.
+- **tailmix updates**: see the installed and available tailmix versions, turn automatic updates on or off, check for an update, and install it.
 - **Backup**: export the rules to a JSON file and import them later.
-- **Privacy**: turn anonymous crash reports on or off.
-- **About**: app and tailmix versions, and license.
+- **Privacy**: turn crash reports on or off, and copy your install ID.
+- **About**: app and tailmix versions, license, Check for Updates…, and automatic update checks.
+
+## Update the app
+
+Tailmix UI checks GitHub for a new version once a day. When one exists, a window shows the release notes. Click Install Update; the app downloads the update, checks its signature, and restarts. To check now, click Check for Updates… in the menu or in Settings > About. To stop automatic checks, turn off "Check for updates automatically" in Settings > About.
 
 ## Back up rules
 
@@ -61,7 +66,9 @@ Rules use profile names. A rule for a profile that does not exist on this Mac is
 
 ## Privacy
 
-Crash reports go to Sentry only after you agree. A report holds the app version, the macOS version, the Mac model, the stack trace, and timings. It does not hold your name, IP address, host name, profiles, routes, or domains. To change your choice, open Settings > Privacy.
+Crash reports go to Sentry only after you agree. A report holds the app version, the macOS version, the Mac model, the stack trace, timings, and a random install ID. It does not hold your name, IP address, host name, profiles, routes, or domains. To change your choice, open Settings > Privacy.
+
+To delete your reports, turn off sharing in Settings > Privacy and email the install ID shown there to privacy@duckrubberduck.com. See [PRIVACY.md](PRIVACY.md) for the full policy.
 
 ## Troubleshooting
 

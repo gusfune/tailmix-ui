@@ -2,6 +2,7 @@ import SwiftUI
 
 struct MenuContent: View {
   let store: TailmixStore
+  let updater: AppUpdater
   @Environment(\.openWindow) private var openWindow
 
   var body: some View {
@@ -49,6 +50,13 @@ struct MenuContent: View {
       LockBar(store: store)
 
       Divider()
+
+      HStack {
+        Button("Check for Updates…", action: updater.checkForUpdates)
+          .disabled(!updater.canCheckForUpdates)
+        Spacer()
+        Button("Privacy Policy") { NSWorkspace.shared.open(Telemetry.privacyPolicyURL) }
+      }
 
       HStack {
         Button("Settings…") {
