@@ -7,6 +7,7 @@ private enum Pane: String, CaseIterable, Identifiable {
   case dns = "DNS routes"
   case updates = "Updates"
   case backup = "Backup"
+  case privacy = "Privacy"
   case about = "About"
 
   var id: Self { self }
@@ -18,6 +19,7 @@ private enum Pane: String, CaseIterable, Identifiable {
     case .dns: "globe"
     case .updates: "arrow.down.circle"
     case .backup: "externaldrive"
+    case .privacy: "hand.raised"
     case .about: "info.circle"
     }
   }
@@ -41,6 +43,7 @@ struct SettingsView: View {
         case .dns: DNSPane(store: store)
         case .updates: UpdatesPane(store: store)
         case .backup: BackupPane(store: store)
+        case .privacy: PrivacyPane()
         case .about: AboutPane(tailmixVersion: store.update?.currentVersion)
         }
         if let error = store.lastError {
@@ -336,6 +339,22 @@ private struct ImportSheet: View {
         message = "Applied \(result.applied) changes."
       }
     }
+  }
+}
+
+private struct PrivacyPane: View {
+  @AppStorage(Telemetry.enabledKey) private var isTelemetryEnabled = false
+
+  var body: some View {
+    Form {
+      Section {
+        Toggle("Share anonymous crash reports", isOn: $isTelemetryEnabled)
+        Text("Reports hold the app version, the macOS version, the Mac model, and performance data. They do not hold your name, IP address, profiles, routes, or domains.")
+          .foregroundStyle(.secondary)
+      }
+    }
+    .formStyle(.grouped)
+    .onChange(of: isTelemetryEnabled) { Telemetry.apply() }
   }
 }
 

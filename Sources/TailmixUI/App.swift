@@ -3,6 +3,7 @@ import SwiftUI
 
 @main
 struct TailmixUIApp: App {
+  @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
   @State private var store = TailmixStore()
 
   init() {
@@ -24,5 +25,11 @@ struct TailmixUIApp: App {
         .frame(minWidth: 720, minHeight: 460)
         .task { store.startPolling() }
     }
+  }
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+  func applicationDidFinishLaunching(_ notification: Notification) {
+    Telemetry.start()
   }
 }
