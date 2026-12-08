@@ -1,75 +1,73 @@
 # Tailmix UI
 
-A macOS menu bar app and settings window for tailmix, the tool that runs several Tailscale profiles on one host. Use it to start and stop tailmix, enable and disable profiles, and manage routes, DNS routes, and updates without the terminal.
+Tailmix UI is a macOS menu bar app for tailmix, the tool that runs several Tailscale profiles on one Mac. Use it to start and stop tailmix, turn profiles on and off, and manage routes, DNS routes, and updates without the terminal.
 
 Tailmix UI is not affiliated with tailmix or Tailscale.
-
-## Features
-
-- Menu bar switch to run `tailmix up` and `tailmix down`.
-- One switch per profile to enable or disable it.
-- A settings window with pages for profiles, IP routes, DNS routes, updates, backup, and an About page.
-- Per profile: accept all routes, accept all DNS routes, and restart.
-- Bind and unbind IP prefixes and DNS domains to a profile.
-- Automatic update settings, update check, and update install.
-- Export and import of the rules to a JSON file, for backup.
 
 ## Requirements
 
 - macOS 14 or later.
 - tailmix installed at `/usr/local/bin/tailmix`, with `tailmixd` running.
-- An administrator account, for changes.
-- Xcode or the Swift 6 toolchain, to build.
+- An administrator account, to make changes.
 
-## Build and run
+## Install
 
-```
-scripts/bundle.sh
-open TailmixUI.app
-```
+1. Download the latest `Tailmix-<version>.dmg` from the [releases page](https://github.com/gusfune/tailmix-ui/releases).
+2. Open the DMG and drag Tailmix to the Applications folder.
+3. Open Tailmix from Applications. A network icon appears in the menu bar.
 
-`scripts/bundle.sh` builds a release binary and puts it in `TailmixUI.app`, with the bundle identifier `com.duckrubberduck.tailmixui`. It renders the app icon from `icon.svg` with `scripts/make-icon.swift`. Without `SIGN_IDENTITY`, it signs the bundle ad hoc.
+Apple notarizes the app, so it opens without a Gatekeeper warning.
 
-## Release a DMG
+## First launch
 
-`scripts/dmg.sh` builds `dist/Tailmix-<version>.dmg`, which holds the app and a link to `/Applications`. Without credentials, the DMG holds an ad hoc build, and Gatekeeper blocks it on other Macs.
+At the first launch, Tailmix UI asks if it can send anonymous crash reports. Click Share Reports to help find bugs, or Don't Share to keep telemetry off. Telemetry stays off until you agree.
 
-To publish a signed and notarized DMG:
+## Menu bar
 
-1. In the Apple Developer account, create a "Developer ID Application" certificate and install it in your keychain.
-2. Store notary credentials once: `xcrun notarytool store-credentials tailmix-notary --apple-id <apple-id> --team-id <team-id>`.
-3. Run the script:
+Click the network icon to open the menu. The icon shows a slash when tailmix is down.
 
-```
-VERSION=0.2.0 \
-SIGN_IDENTITY="Developer ID Application: Duck & Rubber Duck Ltd (<team-id>)" \
-NOTARY_PROFILE=tailmix-notary \
-scripts/dmg.sh
-```
+- The top switch starts and stops tailmix.
+- Each profile has its own switch, with its tailnet and state below the name.
+- The padlock locks and unlocks changes.
+- Settings… opens the settings window. Quit locks changes and closes the app.
 
-The script signs the app with the hardened runtime, signs the DMG, sends it to the Apple notary service, and staples the ticket.
+## Lock and unlock
 
-Start the app with `open` or from Finder. A process started from a background session, such as an agent shell, cannot show the password dialog, and every change fails with error `-60007`.
+Changes stay locked when the app starts. While locked, the switches in the menu are disabled.
 
-## Make changes
+To unlock, click the padlock and enter your password. Changes stay unlocked for 5 minutes. To lock before that, click the padlock again.
 
-Changes stay locked when the app starts. While locked, the switches in the menu are disabled. To unlock, click the padlock at the bottom of the menu or the window, then enter your password. Changes stay unlocked for 5 minutes. To lock before that, click the padlock again. In the settings window, a change made while the app is locked opens the password prompt and is not applied.
+Caution: while the app is unlocked, any process that runs as your user can run tailmix commands without a password.
+
+## Settings window
+
+The settings window has these pages:
+
+- **Profiles**: turn each profile on or off, accept all routes, accept all DNS routes, and restart a profile.
+- **IP routes**: bind an IP prefix, such as `10.0.0.0/8`, to a profile, and unbind it.
+- **DNS routes**: bind a domain, such as `corp.example.com`, to a profile, and unbind it.
+- **Updates**: see the installed and available tailmix versions, turn automatic updates on or off, check for an update, and install it.
+- **Backup**: export the rules to a JSON file and import them later.
+- **Privacy**: turn anonymous crash reports on or off.
+- **About**: app and tailmix versions, and license.
 
 ## Back up rules
 
-On the Backup page, Export writes the rules to a JSON file. The file holds the accept-all settings of each profile, the IP and DNS bindings, and the configured search domains. It does not hold profiles, auth state, the exit node, or update settings. Rules are keyed by profile name, so the file imports on a different Mac with the same profile names.
+On the Backup page, click Export to write the rules to a JSON file. The file holds the accept-all settings of each profile, the IP and DNS bindings, and the search domains. It does not hold profiles, sign-in state, the exit node, or update settings.
 
-Import shows the changes before it applies them, and needs the unlocked state. Import adds and changes rules. It does not remove a rule that is not in the file. A rule for a profile that does not exist on this Mac is skipped. When a change fails, the changes before it stay applied, and a second import applies the rest.
+To restore, unlock changes, click Import, and select the file. The app shows the changes before it applies them. Import adds and changes rules. It does not remove a rule that is not in the file.
 
-## How it works
+Rules use profile names. A rule for a profile that does not exist on this Mac is skipped. If a change fails, the changes before it stay applied. Import the file again to apply the rest.
 
-The app runs `/usr/local/bin/tailmix` and decodes its `--json` output. It polls `tailmix status` and `tailmix update status` every 5 seconds. The daemon socket at `/var/run/tailmix/tailmixd.sock` uses HTTP, but its API is not documented, so the app uses the CLI.
+## Privacy
 
-Reads run as your user. `tailmixd` accepts changes from root only, and rejects other callers with `tailmix management commands require root`.
+Crash reports go to Sentry only after you agree. A report holds the app version, the macOS version, the Mac model, the stack trace, and timings. It does not hold your name, IP address, host name, profiles, routes, or domains. To change your choice, open Settings > Privacy.
 
-When you unlock, the app installs the sudoers rule `/etc/sudoers.d/tailmix-ui` through the macOS administrator prompt. `visudo` checks the rule before the app installs it. The rule lets your user run `tailmix up`, `down`, `profiles`, `routes`, `dns` and `update` through `sudo -n` with no password. It does not cover `tailmix ts`. A root timer deletes the rule after 5 minutes. The app also deletes it when you lock, when you quit, and at launch, so a rule that a reboot left behind does not stay.
+## Troubleshooting
 
-While the app is unlocked, any process that runs as your user can run the commands in the rule without a password.
+If every change fails with error `-60007`, start the app from Finder or with `open`. macOS shows the password dialog only to apps that run in your login session.
+
+If the menu shows no profiles, check that tailmix is at `/usr/local/bin/tailmix` and that `tailmixd` runs.
 
 ## License
 
