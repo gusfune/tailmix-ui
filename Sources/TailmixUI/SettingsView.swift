@@ -5,7 +5,7 @@ private enum Pane: String, CaseIterable, Identifiable {
   case profiles = "Profiles"
   case routes = "IP routes"
   case dns = "DNS routes"
-  case updates = "Updates"
+  case updates = "tailmix updates"
   case backup = "Backup"
   case privacy = "Privacy"
   case about = "About"
@@ -27,6 +27,7 @@ private enum Pane: String, CaseIterable, Identifiable {
 
 struct SettingsView: View {
   let store: TailmixStore
+  let updater: AppUpdater
   @State private var section: Pane = .profiles
 
   var body: some View {
@@ -44,7 +45,7 @@ struct SettingsView: View {
         case .updates: UpdatesPane(store: store)
         case .backup: BackupPane(store: store)
         case .privacy: PrivacyPane()
-        case .about: AboutPane(tailmixVersion: store.update?.currentVersion)
+        case .about: AboutPane(tailmixVersion: store.update?.currentVersion, updater: updater)
         }
         if let error = store.lastError {
           Text(error)
@@ -344,13 +345,32 @@ private struct ImportSheet: View {
 
 private struct PrivacyPane: View {
   @AppStorage(Telemetry.enabledKey) private var isTelemetryEnabled = false
+  @AppStorage(InstallID.key) private var installID: String?
 
   var body: some View {
     Form {
       Section {
-        Toggle("Share anonymous crash reports", isOn: $isTelemetryEnabled)
-        Text("Reports hold the app version, the macOS version, the Mac model, and performance data. They do not hold your name, IP address, profiles, routes, or domains.")
+        Toggle("Share crash reports", isOn: $isTelemetryEnabled)
+        Text(Telemetry.reportContents)
           .foregroundStyle(.secondary)
+      }
+      if let installID {
+        Section {
+          LabeledContent("Install ID") {
+            HStack {
+              Text(installID).textSelection(.enabled).monospaced()
+              Button("Copy") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(installID, forType: .string)
+              }
+            }
+          }
+          Text("To delete your reports, turn off sharing and email this ID to privacy@duckrubberduck.com.")
+            .foregroundStyle(.secondary)
+        }
+      }
+      Section {
+        Link("Privacy Policy", destination: Telemetry.privacyPolicyURL)
       }
     }
     .formStyle(.grouped)
@@ -360,6 +380,7 @@ private struct PrivacyPane: View {
 
 private struct AboutPane: View {
   let tailmixVersion: String?
+  @Bindable var updater: AppUpdater
 
   private let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
 
@@ -368,6 +389,12 @@ private struct AboutPane: View {
       Section {
         LabeledContent("App", value: "Tailmix UI \(appVersion)")
         LabeledContent("tailmix", value: tailmixVersion ?? "-")
+      }
+      Section {
+        Button("Check for Updates…", action: updater.checkForUpdates)
+          .disabled(!updater.canCheckForUpdates)
+        Toggle("Check for updates automatically", isOn: $updater.automaticallyChecksForUpdates)
+          .disabled(!updater.canCheckForUpdates)
       }
       Section {
         LabeledContent("Created by", value: "Gus Fune")
