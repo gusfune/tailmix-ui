@@ -3,10 +3,10 @@
 #
 # SIGN_IDENTITY   Developer ID Application identity. Without it the DMG is ad hoc and unsigned.
 # NOTARY_PROFILE  notarytool keychain profile. With SIGN_IDENTITY, the DMG is notarized and stapled.
-# VERSION         Default 0.2.0.
+# VERSION         Default 0.3.0.
 set -eu
 cd "$(dirname "$0")/.."
-version="${VERSION:-0.2.0}"
+version="${VERSION:-0.3.0}"
 
 scripts/bundle.sh
 
